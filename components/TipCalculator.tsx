@@ -1,84 +1,76 @@
-import React, { useState, ChangeEvent } from "react";
+import React, { useState } from "react";
 import { Container, TextField, Button, Typography, Box } from "@mui/material";
-import * as z from 'zod';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from "zod";
+import { useForm, SubmitHandler } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 const tipSchema = z.object({
-  bill: z.coerce
+  bill: z.number().min(0.01, {
+    message: "Amount must be greater than 0",
+  }),
+  tip: z
     .number()
-    .min(0.01, { message: 'Amount must be greater than 0' }),
-  tip: z.coerce
-    .number()
-    .min(0, { message: 'Tip must be greater than 0' })
-    .max(100, { message: 'Tip must be smaller than 100%' }),
+    .min(0, { message: "Tip must be greater than 0" })
+    .max(100, { message: "Tip must be smaller than 100%" }),
 });
 
 type TipFormData = z.infer<typeof tipSchema>;
 
 const App: React.FC = () => {
-  const [bill, setBill] = useState<number>(0);
-  const [tip, setTip] = useState<number>(0);
-  const [total, setTotal] = useState<string>("");
+  const [total, setTotal] = useState("");
 
-  const handleBill = (e: ChangeEvent<HTMLInputElement>) => {
-    const value = parseFloat(e.target.value);
-    setBill(isNaN(value) ? 0 : Math.max(0, value));
-  };
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<TipFormData>({
+    resolver: zodResolver(tipSchema),
+    defaultValues: {
+      bill: undefined,
+      tip: undefined,
+    },
+  });
 
-  const handleTip = (e: ChangeEvent<HTMLInputElement>) => {
-    const value = parseFloat(e.target.value);
-    setTip(isNaN(value) ? 0 : Math.max(0, value));
-  };
-
-  const calculateTotal = () => {
-    const totalAmount = bill + (bill * tip) / 100;
+  const onSubmit: SubmitHandler<TipFormData> = (data) => {
+    const totalAmount = data.bill + (data.bill * data.tip) / 100;
     setTotal(totalAmount.toFixed(2));
   };
 
   return (
     <Container
       sx={{
-        minHeight: "90%",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
+        minHeight: '90%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
         gap: 2,
       }}
     >
       <Typography variant="h4">Tip Calculator</Typography>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", maxWidth: 300 }}>
+      <Box
+        component="form"
+        onSubmit={handleSubmit(onSubmit)}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 300 }}
+      >
         <TextField
           label="Bill Amount"
           type="number"
-          variant="outlined"
-          value={bill}
-          onChange={handleBill}
-          onFocus={() => {
-            if (bill === 0) setBill(NaN);
-          }}
-          onBlur={() => {
-            if (isNaN(bill)) setBill(0); 
-          }}
-          fullWidth
+          error={!!errors.bill}
+          helperText={errors.bill?.message}
+          {...register('bill', { valueAsNumber: true })}
         />
+
         <TextField
           label="Tip Percentage"
           type="number"
-          variant="outlined"
-          value={tip}
-          onChange={handleTip}
-          onFocus={() => {
-            if (tip === 0) setTip(NaN); 
-          }}
-          onBlur={() => {
-            if (isNaN(tip)) setTip(0); 
-          }}
-          fullWidth
+          error={!!errors.tip}
+          helperText={errors.tip?.message}
+          {...register('tip', { valueAsNumber: true })}
         />
-        <Button variant="contained" color="primary" onClick={calculateTotal}>
+
+        <Button type="submit" variant="contained">
           Calculate
         </Button>
       </Box>

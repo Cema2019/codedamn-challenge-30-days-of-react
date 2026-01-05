@@ -1,5 +1,20 @@
 import React, { useState, ChangeEvent } from "react";
 import { Container, TextField, Button, Typography, Box } from "@mui/material";
+import * as z from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+
+const tipSchema = z.object({
+  bill: z.coerce
+    .number()
+    .min(0.01, { message: 'Amount must be greater than 0' }),
+  tip: z.coerce
+    .number()
+    .min(0, { message: 'Tip must be greater than 0' })
+    .max(100, { message: 'Tip must be smaller than 100%' }),
+});
+
+type TipFormData = z.infer<typeof tipSchema>;
 
 const App: React.FC = () => {
   const [bill, setBill] = useState<number>(0);

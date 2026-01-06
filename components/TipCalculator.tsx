@@ -1,23 +1,48 @@
-import React, { useState } from "react";
-import { Container, TextField, Button, Typography, Box } from "@mui/material";
-import * as z from "zod";
-import { useForm, SubmitHandler } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from 'react';
+import { Container, TextField, Button, Typography, Box } from '@mui/material';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+
+/* ---------------- Schema ---------------- */
 
 const tipSchema = z.object({
-  bill: z.number().min(0.01, {
-    message: "Amount must be greater than 0",
-  }),
+  bill: z
+    .string()
+    .min(1, 'Bill amount is required')
+    .refine((v) => !Number.isNaN(Number(v)), {
+      message: 'Bill must be a valid number',
+    })
+    .refine((v) => Number(v) > 0, {
+      message: 'Amount must be greater than 0',
+    }),
+
   tip: z
-    .number()
-    .min(0, { message: "Tip must be greater than 0" })
-    .max(100, { message: "Tip must be smaller than 100%" }),
+    .string()
+    .min(1, 'Tip percentage is required')
+    .refine((v) => !Number.isNaN(Number(v)), {
+      message: 'Tip must be a valid number',
+    })
+    .refine((v) => Number(v) >= 0 && Number(v) <= 100, {
+      message: 'Tip must be between 0 and 100',
+    }),
 });
 
 type TipFormData = z.infer<typeof tipSchema>;
 
+const allowOnlyDigits = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  if (
+    !/[0-9]/.test(e.key) &&
+    !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)
+  ) {
+    e.preventDefault();
+  }
+};
+
+/* ---------------- Component ---------------- */
+
 const App: React.FC = () => {
-  const [total, setTotal] = useState("");
+  const [total, setTotal] = useState<string>('');
 
   const {
     register,
@@ -25,14 +50,13 @@ const App: React.FC = () => {
     formState: { errors },
   } = useForm<TipFormData>({
     resolver: zodResolver(tipSchema),
-    defaultValues: {
-      bill: undefined,
-      tip: undefined,
-    },
   });
 
-  const onSubmit: SubmitHandler<TipFormData> = (data) => {
-    const totalAmount = data.bill + (data.bill * data.tip) / 100;
+  const onSubmit = (data: TipFormData) => {
+    const bill = Number(data.bill);
+    const tip = Number(data.tip);
+
+    const totalAmount = bill + (bill * tip) / 100;
     setTotal(totalAmount.toFixed(2));
   };
 
@@ -52,25 +76,47 @@ const App: React.FC = () => {
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit)}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 300 }}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+          width: '100%',
+          maxWidth: 300,
+        }}
       >
         <TextField
           label="Bill Amount"
-          type="number"
+          type="text"
+          {...register('bill')}
           error={!!errors.bill}
           helperText={errors.bill?.message}
-          {...register('bill', { valueAsNumber: true })}
+          onKeyDown={allowOnlyDigits}
+          slotProps={{
+            htmlInput: {
+              inputMode: 'numeric',
+              pattern: '[0-9]*',
+            },
+          }}
+          fullWidth
         />
 
         <TextField
           label="Tip Percentage"
-          type="number"
+          type="text"
+          {...register('tip')}
           error={!!errors.tip}
           helperText={errors.tip?.message}
-          {...register('tip', { valueAsNumber: true })}
+          onKeyDown={allowOnlyDigits}
+          slotProps={{
+            htmlInput: {
+              inputMode: 'numeric',
+              pattern: '[0-9]*',
+            },
+          }}
+          fullWidth
         />
 
-        <Button type="submit" variant="contained">
+        <Button type="submit" variant="contained" color="primary">
           Calculate
         </Button>
       </Box>

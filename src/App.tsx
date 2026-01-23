@@ -1,17 +1,16 @@
-import React from "react";
+import React from 'react';
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
-} from "react-router-dom";
-import { CssBaseline, Box, Typography, useMediaQuery } from "@mui/material";
-import Navigation from "../components/Navigation";
-import { routeConfig } from "../routes/routeConfig";
+} from 'react-router-dom';
+import { CssBaseline, Box, Typography, useMediaQuery } from '@mui/material';
+import Navigation from './components/Navigation';
+import { routeConfig } from './routes/routeConfig';
 
 const App: React.FC = () => {
-
-  const isSmallScreen = useMediaQuery("(max-width:600px)");
+  const isSmallScreen = useMediaQuery('(max-width:600px)');
 
   return (
     <Router>

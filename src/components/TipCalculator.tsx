@@ -15,9 +15,15 @@ const tipSchema = z.object({
   tip: z
     .string()
     .min(1, 'Tip percentage is required')
-    .refine((v) => !isNaN(Number(v)) && Number(v) >= 0, {
-      message: 'Enter a valid percentage',
-    }),
+    .refine(
+      (v) => {
+        const n = Number(v);
+        return !isNaN(n) && n >= 1 && n <= 100;
+      },
+      {
+        message: 'Tip must be between 1 and 100',
+      }
+    ),
 });
 
 type TipFormValues = z.infer<typeof tipSchema>;

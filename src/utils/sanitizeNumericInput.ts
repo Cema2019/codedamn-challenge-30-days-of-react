@@ -1,12 +1,20 @@
 export function sanitizeNumericInput(
   value: string,
-  allowDecimal: boolean
+  allowDecimal: boolean,
+  allowNegative: boolean = false
 ): string {
   // Remove invalid characters
   value = allowDecimal
     ? value.replace(/[^0-9.]/g, '')
     : value.replace(/[^0-9]/g, '');
 
+  // Allow only one minus at the start
+  if (allowNegative) {
+    value = value.replace(/(?!^)-/g, '');
+  } else {
+    value = value.replace(/-/g, '');
+  }
+  
   // Allow only one dot
   if (allowDecimal) {
     const [int, ...rest] = value.split('.');

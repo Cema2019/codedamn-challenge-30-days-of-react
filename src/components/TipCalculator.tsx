@@ -1,121 +1,99 @@
 import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { Container, TextField, Button, Typography, Box } from '@mui/material';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Container, TextField, Button, Typography, Box } from '@mui/material';
-import { sanitizeNumericInput } from '../utils/sanitizeNumericInput';
 
 const tipSchema = z.object({
   bill: z
-    .string()
-    .min(1, 'Bill amount is required')
-    .refine((v) => !isNaN(Number(v)) && Number(v) > 0, {
-      message: 'Enter a valid amount',
-    }),
+    .number({ error: 'Bill is required' })
+    .positive('Enter a valid amount'),
   tip: z
-    .string()
-    .min(1, 'Tip percentage is required')
-    .refine(
-      (v) => {
-        const n = Number(v);
-        return !isNaN(n) && n >= 1 && n <= 100;
-      },
-      {
-        message: 'Tip must be between 1 and 100',
-      }
-    ),
+    .number({ error: 'Tip is required' })
+    .int('Only whole numbers allowed')
+    .min(1, 'Only from 1 - 100')
+    .max(100, 'Only from 1 - 100'),
 });
 
 type TipFormValues = z.infer<typeof tipSchema>;
 
-export default function TipCalculator() {
-  const [total, setTotal] = useState<string>('');
+const blockInvalidNumberKeys = (e: React.KeyboardEvent) => {
+  if (['e', 'E', '+', '-'].includes(e.key)) {
+    e.preventDefault();
+  }
+};
 
+export default function TipCalculator() {
   const {
-    control,
+    register,
     handleSubmit,
     formState: { errors },
   } = useForm<TipFormValues>({
     resolver: zodResolver(tipSchema),
-    defaultValues: {
-      bill: '',
-      tip: '',
-    },
   });
 
-  const onSubmit = ({ bill, tip }: TipFormValues) => {
-    const billNum = Number(bill);
-    const tipNum = Number(tip);
-    const totalAmount = billNum + (billNum * tipNum) / 100;
-    setTotal(totalAmount.toFixed(2));
+  const [total, setTotal] = useState<number | null>(null);
+
+  const onSubmit = (data: TipFormValues) => {
+    const totalAmount = data.bill + (data.bill * data.tip) / 100;
+    setTotal(totalAmount);
   };
 
   return (
     <Container
       sx={{
-        minHeight: '90%',
+        minHeight: '100vh',
         display: 'flex',
-        flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
-        gap: 2,
       }}
     >
-      <Typography variant="h4">Tip Calculator</Typography>
+      <Box sx={{ width: '100%', maxWidth: 400 }}>
+        <Typography variant="h4" gutterBottom>
+          Tip Calculator
+        </Typography>
 
-      <Box
-        component="form"
-        onSubmit={handleSubmit(onSubmit)}
-        sx={{
-          width: '100%',
-          maxWidth: 300,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 2,
-        }}
-      >
-        {/* Bill amount (decimal) */}
-        <Controller
-          name="bill"
-          control={control}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              label="Bill Amount"
-              inputMode="decimal"
-              error={!!errors.bill}
-              helperText={errors.bill?.message}
-              onChange={(e) =>
-                field.onChange(sanitizeNumericInput(e.target.value, true))
-              }
-            />
-          )}
-        />
+        <Box
+          component="form"
+          noValidate
+          onSubmit={handleSubmit(onSubmit, () => setTotal(null))}
+          sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+        >
+          <TextField
+            label="Bill Amount"
+            inputMode="decimal"
+            type="number"
+            {...register('bill', { valueAsNumber: true })}
+            onKeyDown={blockInvalidNumberKeys}
+            error={!!errors.bill}
+            helperText={errors.bill?.message}
+          />
 
-        {/* Tip percentage (integer) */}
-        <Controller
-          name="tip"
-          control={control}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              label="Tip Percentage"
-              inputMode="numeric"
-              error={!!errors.tip}
-              helperText={errors.tip?.message}
-              onChange={(e) =>
-                field.onChange(sanitizeNumericInput(e.target.value, false))
-              }
-            />
-          )}
-        />
+          <TextField
+            label="Tip (%)"
+            inputMode="numeric"
+            type="number"
+            {...register('tip', { valueAsNumber: true })}
+            onKeyDown={blockInvalidNumberKeys}
+            error={!!errors.tip}
+            helperText={errors.tip?.message}
+          />
 
-        <Button type="submit" variant="contained">
-          Calculate
-        </Button>
+          <Button type="submit" variant="contained">
+            Calculate
+          </Button>
+        </Box>
+
+        {total !== null && (
+          <Typography variant="h6" sx={{ mt: 2 }}>
+            Total:{' '}
+            {new Intl.NumberFormat('en-US', {
+              style: 'currency',
+              currency: 'USD',
+            }).format(total)}
+          </Typography>
+        )}
       </Box>
-
-      {total && <Typography variant="h6">Total Amount: ${total}</Typography>}
     </Container>
   );
 }
